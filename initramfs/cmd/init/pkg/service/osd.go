@@ -1,9 +1,10 @@
+// nolint: dupl,golint
 package service
 
 import (
 	"github.com/autonomy/dianemo/initramfs/cmd/init/pkg/constants"
 	"github.com/autonomy/dianemo/initramfs/cmd/init/pkg/service/conditions"
-	"github.com/autonomy/dianemo/initramfs/cmd/init/pkg/userdata"
+	"github.com/autonomy/dianemo/initramfs/pkg/userdata"
 )
 
 // OSD implements the Service interface. It serves as the concrete type with
@@ -21,6 +22,10 @@ func (p *OSD) Cmd(data userdata.UserData) (name string, args []string) {
 	args = []string{
 		"--port=50000",
 		"--userdata=" + constants.UserDataPath,
+	}
+
+	if data.OS.Security.RootsOfTrust.Generate {
+		args = append(args, "--generate=true")
 	}
 
 	return name, args
