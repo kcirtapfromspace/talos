@@ -7,15 +7,12 @@ package services
 import (
 	"context"
 	"fmt"
+	"os/exec"
 
-	containerdapi "github.com/containerd/containerd"
-	"github.com/containerd/containerd/oci"
-	specs "github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/talos-systems/talos/internal/app/init/pkg/system/conditions"
 	"github.com/talos-systems/talos/internal/app/init/pkg/system/runner"
-	"github.com/talos-systems/talos/internal/app/init/pkg/system/runner/containerd"
+	"github.com/talos-systems/talos/internal/app/init/pkg/system/runner/process"
 	"github.com/talos-systems/talos/internal/app/init/pkg/system/runner/restart"
-	"github.com/talos-systems/talos/internal/pkg/constants"
 	"github.com/talos-systems/talos/pkg/userdata"
 )
 
@@ -30,12 +27,12 @@ func (c *Udevd) ID(data *userdata.UserData) string {
 
 // PreFunc implements the Service interface.
 func (c *Udevd) PreFunc(ctx context.Context, data *userdata.UserData) error {
-	return containerd.Import(constants.SystemContainerdNamespace, &containerd.ImportRequest{
-		Path: "/usr/images/udevd.tar",
-		Options: []containerdapi.ImportOpt{
-			containerdapi.WithIndexName("talos/udevd"),
-		},
-	})
+	cmd := exec.Command(
+		"/bin/udevadm",
+		"hwdb",
+		"--update",
+	)
+	return cmd.Run()
 }
 
 // PostFunc implements the Service interface.
@@ -50,24 +47,18 @@ func (c *Udevd) Condition(data *userdata.UserData) conditions.Condition {
 
 // DependsOn implements the Service interface.
 func (c *Udevd) DependsOn(data *userdata.UserData) []string {
-	return []string{"containerd"}
+	return nil
 }
 
 // Runner implements the Service interface.
 func (c *Udevd) Runner(data *userdata.UserData) (runner.Runner, error) {
-	image := "talos/udevd"
-
 	// Set the process arguments.
-	args := runner.Args{
-		ID:          c.ID(data),
-		ProcessArgs: []string{"/udevd"},
-	}
-
-	// Set the mounts.
-	mounts := []specs.Mount{
-		// NB: We must mount /dev to ensure that changes on the host are reflected in the container.
-		{Type: "bind", Destination: "/dev", Source: "/dev", Options: []string{"rbind", "rshared", "rw"}},
-		{Type: "bind", Destination: "/tmp", Source: "/tmp", Options: []string{"rbind", "rshared", "rw"}},
+	args := &runner.Args{
+		ID: c.ID(data),
+		ProcessArgs: []string{
+			"/bin/udevd",
+			"--resolve-names=never",
+		},
 	}
 
 	env := []string{}
@@ -75,19 +66,10 @@ func (c *Udevd) Runner(data *userdata.UserData) (runner.Runner, error) {
 		env = append(env, fmt.Sprintf("%s=%s", key, val))
 	}
 
-	return restart.New(containerd.NewRunner(
+	return restart.New(process.NewRunner(
 		data,
-		&args,
-		runner.WithContainerImage(image),
+		args,
 		runner.WithEnv(env),
-		runner.WithOCISpecOpts(
-			containerd.WithRootfsPropagation("shared"),
-			oci.WithMounts(mounts),
-			oci.WithHostNamespace(specs.NetworkNamespace),
-			oci.WithHostNamespace(specs.UTSNamespace),
-			oci.WithParentCgroupDevices,
-			oci.WithPrivileged,
-		),
 	),
 		restart.WithType(restart.Forever),
 	), nil
