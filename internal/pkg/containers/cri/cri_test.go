@@ -23,6 +23,7 @@ import (
 	"github.com/talos-systems/talos/internal/pkg/constants"
 	ctrs "github.com/talos-systems/talos/internal/pkg/containers"
 	"github.com/talos-systems/talos/internal/pkg/containers/cri"
+	criclient "github.com/talos-systems/talos/internal/pkg/cri"
 	"github.com/talos-systems/talos/pkg/userdata"
 )
 
@@ -46,7 +47,7 @@ type CRISuite struct {
 	containerdWg      sync.WaitGroup
 	containerdAddress string
 
-	client    *cri.Client
+	client    *criclient.Client
 	ctx       context.Context
 	ctxCancel context.CancelFunc
 
@@ -92,7 +93,7 @@ func (suite *CRISuite) SetupSuite() {
 		suite.Require().NoError(suite.containerdRunner.Run(MockEventSink))
 	}()
 
-	suite.client, err = cri.NewClient("unix:"+suite.containerdAddress, 30*time.Second)
+	suite.client, err = criclient.NewClient("unix:"+suite.containerdAddress, 30*time.Second)
 	suite.Require().NoError(err)
 
 	suite.ctx, suite.ctxCancel = context.WithTimeout(context.Background(), 30*time.Second)
