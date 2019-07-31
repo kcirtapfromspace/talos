@@ -8,7 +8,7 @@ import (
 	"github.com/talos-systems/talos/internal/app/machined/internal/phase"
 	"github.com/talos-systems/talos/internal/app/machined/internal/platform"
 	"github.com/talos-systems/talos/internal/app/machined/internal/runtime"
-	"github.com/talos-systems/talos/internal/pkg/proc"
+	"github.com/talos-systems/talos/internal/pkg/kernel/sysctl"
 	"github.com/talos-systems/talos/pkg/userdata"
 )
 
@@ -26,5 +26,5 @@ func (task *Sysctls) RuntimeFunc(mode runtime.Mode) phase.RuntimeFunc {
 }
 
 func (task *Sysctls) runtime(platform platform.Platform, data *userdata.UserData) (err error) {
-	return proc.WriteSystemProperty(&proc.SystemProperty{Key: "net.ipv4.ip_forward", Value: "1"})
+	return sysctl.WriteSystemProperty(&sysctl.SystemProperty{Key: "net.ipv4.ip_forward", Value: "1"})
 }
