@@ -4,42 +4,5 @@
 
 package userdata
 
-import (
-	"github.com/hashicorp/go-multierror"
-
-	"github.com/talos-systems/talos/pkg/crypto/x509"
-)
-
 // OSSecurity represents the set of security options specific to the OS.
-type OSSecurity struct {
-	CA *x509.PEMEncodedCertificateAndKey `yaml:"ca"`
-}
-
-// OSSecurityCheck defines the function type for checks
-type OSSecurityCheck func(*OSSecurity) error
-
-// Validate triggers the specified validation checks to run
-func (o *OSSecurity) Validate(checks ...OSSecurityCheck) error {
-	var result *multierror.Error
-
-	for _, check := range checks {
-		result = multierror.Append(result, check(o))
-	}
-
-	return result.ErrorOrNil()
-}
-
-// CheckOSCA verfies the OSSecurity settings are valid
-func CheckOSCA() OSSecurityCheck {
-	return func(o *OSSecurity) error {
-		certs := []certTest{
-			{
-				Cert:     o.CA,
-				Path:     "security.os.ca",
-				Required: true,
-			},
-		}
-
-		return checkCertKeyPair(certs)
-	}
-}
+type OSSecurity = Certificate
