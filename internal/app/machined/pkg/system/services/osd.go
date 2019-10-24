@@ -8,13 +8,13 @@ package services
 import (
 	"context"
 	"fmt"
-	"net"
-	"strings"
-	"time"
+	"os"
+	"path/filepath"
 
 	containerdapi "github.com/containerd/containerd"
 	"github.com/containerd/containerd/oci"
 	specs "github.com/opencontainers/runtime-spec/specs-go"
+	"google.golang.org/grpc"
 
 	"github.com/talos-systems/talos/internal/app/machined/pkg/system/conditions"
 	"github.com/talos-systems/talos/internal/app/machined/pkg/system/health"
@@ -24,8 +24,6 @@ import (
 	"github.com/talos-systems/talos/internal/pkg/runtime"
 	"github.com/talos-systems/talos/pkg/config/machine"
 	"github.com/talos-systems/talos/pkg/constants"
-	"github.com/talos-systems/talos/pkg/kubernetes"
-	"github.com/talos-systems/talos/pkg/retry"
 )
 
 // OSD implements the Service interface. It serves as the concrete type with
@@ -56,17 +54,13 @@ func (o *OSD) PostFunc(config runtime.Configurator) (err error) {
 
 // Condition implements the Service interface.
 func (o *OSD) Condition(config runtime.Configurator) conditions.Condition {
-	if config.Machine().Type() == machine.Worker {
-		return conditions.WaitForFileToExist(constants.KubeletKubeconfig)
-	}
-
 	return nil
 }
 
 // DependsOn implements the Service interface.
 func (o *OSD) DependsOn(config runtime.Configurator) []string {
 	if config.Machine().Type() == machine.Worker {
-		return []string{"system-containerd", "containerd", "kubelet"}
+		return []string{"system-containerd", "containerd"}
 	}
 
 	return []string{"system-containerd", "containerd"}
@@ -75,48 +69,30 @@ func (o *OSD) DependsOn(config runtime.Configurator) []string {
 func (o *OSD) Runner(config runtime.Configurator) (runner.Runner, error) {
 	image := "talos/osd"
 
-	endpoints := []string{"127.0.0.1"}
-
-	if config.Machine().Type() == machine.Worker {
-		opts := []retry.Option{retry.WithUnits(3 * time.Second), retry.WithJitter(time.Second)}
-
-		err := retry.Constant(10*time.Minute, opts...).Retry(func() error {
-			h, err := kubernetes.NewHelper()
-			if err != nil {
-				return retry.ExpectedError(fmt.Errorf("failed to create client: %w", err))
-			}
-
-			endpoints, err = h.MasterIPs()
-			if err != nil {
-				return retry.ExpectedError(err)
-			}
-
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
-
 	// Set the process arguments.
 	args := runner.Args{
 		ID: o.ID(config),
 		ProcessArgs: []string{
 			"/osd",
-			"--config=" + constants.ConfigPath,
-			"--endpoints=" + strings.Join(endpoints, ","),
 		},
+	}
+
+	// Ensure socket dir exists
+	if err := os.MkdirAll(filepath.Dir(constants.OSSocketPath), os.ModeDir); err != nil {
+		return nil, err
 	}
 
 	// Set the mounts.
 	mounts := []specs.Mount{
-		{Type: "bind", Destination: "/tmp", Source: "/tmp", Options: []string{"rbind", "rshared", "rw"}},
 		{Type: "bind", Destination: "/etc/kubernetes", Source: "/etc/kubernetes", Options: []string{"rbind", "ro"}},
 		{Type: "bind", Destination: "/etc/ssl", Source: "/etc/ssl", Options: []string{"bind", "ro"}},
+		{Type: "bind", Destination: "/tmp", Source: "/tmp", Options: []string{"rbind", "rshared", "rw"}},
+		{Type: "bind", Destination: "/var/log/pods", Source: "/var/log/pods", Options: []string{"bind", "ro"}},
 		{Type: "bind", Destination: constants.ConfigPath, Source: constants.ConfigPath, Options: []string{"rbind", "ro"}},
 		{Type: "bind", Destination: constants.ContainerdAddress, Source: constants.ContainerdAddress, Options: []string{"bind", "ro"}},
+		{Type: "bind", Destination: constants.DefaultLogPath, Source: constants.DefaultLogPath, Options: []string{"bind", "ro"}},
 		{Type: "bind", Destination: constants.SystemRunPath, Source: constants.SystemRunPath, Options: []string{"bind", "ro"}},
-		{Type: "bind", Destination: "/var/log/pods", Source: "/var/log/pods", Options: []string{"bind", "ro"}},
+		{Type: "bind", Destination: filepath.Dir(constants.OSSocketPath), Source: filepath.Dir(constants.OSSocketPath), Options: []string{"rbind", "rw"}},
 	}
 
 	env := []string{}
@@ -141,12 +117,10 @@ func (o *OSD) Runner(config runtime.Configurator) (runner.Runner, error) {
 // HealthFunc implements the HealthcheckedService interface
 func (o *OSD) HealthFunc(runtime.Configurator) health.Check {
 	return func(ctx context.Context) error {
-		var d net.Dialer
-		conn, err := d.DialContext(ctx, "tcp", fmt.Sprintf("%s:%d", "127.0.0.1", constants.OsdPort))
+		conn, err := grpc.Dial("unix:"+constants.OSSocketPath, grpc.WithInsecure())
 		if err != nil {
 			return err
 		}
-
 		return conn.Close()
 	}
 }
