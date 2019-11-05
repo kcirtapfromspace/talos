@@ -22,18 +22,6 @@ func (suite *VersionSuite) SuiteName() string {
 	return "api.VersionSuite"
 }
 
-// SetupSuite ...
-func (suite *VersionSuite) SetupSuite() {
-	suite.InitClient()
-}
-
-// TearDownSuite ...
-func (suite *VersionSuite) TearDownSuite() {
-	if suite.Client != nil {
-		suite.Assert().NoError(suite.Client.Close())
-	}
-}
-
 // TestExpectedVersionMaster verifies master node version matches expected
 func (suite *VersionSuite) TestExpectedVersionMaster() {
 	v, err := suite.Client.Version(context.Background())
