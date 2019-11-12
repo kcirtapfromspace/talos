@@ -56,6 +56,15 @@ func (task *InitialNetworkSetup) runtime(r runtime.Runtime) (err error) {
 		return err
 	}
 
+	// Handle initial discovery where runtime (config) is not defined
+	if r.Config() != nil {
+		log.Println("merging user defined network configuration")
+
+		if err = netconf.BuildOptions(r.Config()); err != nil {
+			log.Fatal(err)
+		}
+	}
+
 	// Configure specified interface
 	netIfaces := make([]*nic.NetworkInterface, 0, len(netconf))
 
