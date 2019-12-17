@@ -21,7 +21,7 @@ func (suite *DmesgSuite) SuiteName() string {
 }
 
 // TestHasOutput verifies that dmesg is displayed.
-func (suite *LogsSuite) TestHasOutput() {
+func (suite *DmesgSuite) TestHasOutput() {
 	suite.RunOsctl([]string{"dmesg"}) // default checks for stdout not empty
 }
 
