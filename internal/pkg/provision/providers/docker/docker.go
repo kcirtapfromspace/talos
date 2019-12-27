@@ -11,6 +11,7 @@ import (
 	"github.com/docker/docker/client"
 
 	"github.com/talos-systems/talos/internal/pkg/provision"
+	"github.com/talos-systems/talos/pkg/config/types/v1alpha1/generate"
 )
 
 type provisioner struct {
@@ -37,5 +38,10 @@ func (p *provisioner) Close() error {
 		return p.client.Close()
 	}
 
+	return nil
+}
+
+// GenOptions provides a list of additional config generate options.
+func (p *provisioner) GenOptions() []generate.GenOption {
 	return nil
 }
