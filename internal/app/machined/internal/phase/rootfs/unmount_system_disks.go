@@ -16,13 +16,13 @@ import (
 
 // UnmountSystemDisks represents the UnmountSystemDisks task.
 type UnmountSystemDisks struct {
-	devname string
+	devlabel string
 }
 
 // NewUnmountSystemDisksTask initializes and returns an UnmountSystemDisks task.
-func NewUnmountSystemDisksTask(devname string) phase.Task {
+func NewUnmountSystemDisksTask(devlabel string) phase.Task {
 	return &UnmountSystemDisks{
-		devname: devname,
+		devlabel: devlabel,
 	}
 }
 
@@ -37,12 +37,14 @@ func (task *UnmountSystemDisks) TaskFunc(mode runtime.Mode) phase.TaskFunc {
 }
 
 func (task *UnmountSystemDisks) standard(r runtime.Runtime) (err error) {
-	var mountpoints *mount.Points
+	mountpoints := mount.NewMountPoints()
 
-	mountpoints, err = owned.MountPointsForDevice(task.devname)
+	mountpoint, err := owned.MountPointForLabel(task.devlabel)
 	if err != nil {
 		return err
 	}
+
+	mountpoints.Set(task.devlabel, mountpoint)
 
 	unix.Sync()
 
