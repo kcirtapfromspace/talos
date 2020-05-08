@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col min-h-screen">
-    <Header></Header>
+    <Header :narrowLogo="true"></Header>
     <main role="main" class="content">
       <nuxt />
     </main>
