@@ -47,7 +47,7 @@ func (suite *FileChunkerSuite) SetupTest() {
 
 func (suite *FileChunkerSuite) TearDownTest() {
 	suite.Require().NoError(suite.writer.Close())
-	suite.Require().NoError(suite.reader.Close())
+	suite.reader.Close() //nolint: errcheck
 }
 
 func (suite *FileChunkerSuite) TearDownSuite() {
@@ -71,12 +71,12 @@ func collectChunks(chunksCh <-chan []byte) <-chan []byte {
 }
 
 func (suite *FileChunkerSuite) TestStreaming() {
-	chunker := file.NewChunker(suite.reader, file.WithFollow())
-
 	ctx, ctxCancel := context.WithCancel(context.Background())
 	defer ctxCancel()
 
-	chunksCh := chunker.Read(ctx)
+	chunker := file.NewChunker(ctx, suite.reader, file.WithFollow())
+
+	chunksCh := chunker.Read()
 	combinedCh := collectChunks(chunksCh)
 
 	// nolint: errcheck
@@ -98,17 +98,17 @@ func (suite *FileChunkerSuite) TestStreaming() {
 }
 
 func (suite *FileChunkerSuite) TestStreamingWithSomeHead() {
-	chunker := file.NewChunker(suite.reader, file.WithFollow())
-
 	ctx, ctxCancel := context.WithCancel(context.Background())
 	defer ctxCancel()
+
+	chunker := file.NewChunker(ctx, suite.reader, file.WithFollow())
 
 	// nolint: errcheck
 	suite.writer.WriteString("abc")
 	// nolint: errcheck
 	suite.writer.WriteString("def")
 
-	chunksCh := chunker.Read(ctx)
+	chunksCh := chunker.Read()
 	combinedCh := collectChunks(chunksCh)
 
 	// nolint: errcheck
@@ -127,12 +127,12 @@ func (suite *FileChunkerSuite) TestStreamingWithSomeHead() {
 }
 
 func (suite *FileChunkerSuite) TestStreamingSmallBuffer() {
-	chunker := file.NewChunker(suite.reader, file.WithSize(1), file.WithFollow())
-
 	ctx, ctxCancel := context.WithCancel(context.Background())
 	defer ctxCancel()
 
-	chunksCh := chunker.Read(ctx)
+	chunker := file.NewChunker(ctx, suite.reader, file.WithSize(1), file.WithFollow())
+
+	chunksCh := chunker.Read()
 	combinedCh := collectChunks(chunksCh)
 
 	// nolint: errcheck
@@ -159,12 +159,12 @@ func (suite *FileChunkerSuite) TestStreamingSmallBuffer() {
 }
 
 func (suite *FileChunkerSuite) TestStreamingDeleted() {
-	chunker := file.NewChunker(suite.reader, file.WithFollow())
-
 	ctx, ctxCancel := context.WithCancel(context.Background())
 	defer ctxCancel()
 
-	chunksCh := chunker.Read(ctx)
+	chunker := file.NewChunker(ctx, suite.reader, file.WithFollow())
+
+	chunksCh := chunker.Read()
 	combinedCh := collectChunks(chunksCh)
 
 	// nolint: errcheck
@@ -187,10 +187,10 @@ func (suite *FileChunkerSuite) TestStreamingDeleted() {
 }
 
 func (suite *FileChunkerSuite) TestNoFollow() {
-	chunker := file.NewChunker(suite.reader)
-
 	ctx, ctxCancel := context.WithCancel(context.Background())
 	defer ctxCancel()
+
+	chunker := file.NewChunker(ctx, suite.reader)
 
 	// nolint: errcheck
 	suite.writer.WriteString("abc")
@@ -200,7 +200,7 @@ func (suite *FileChunkerSuite) TestNoFollow() {
 	suite.writer.WriteString("ghi")
 	time.Sleep(50 * time.Millisecond)
 
-	chunksCh := chunker.Read(ctx)
+	chunksCh := chunker.Read()
 	combinedCh := collectChunks(chunksCh)
 
 	suite.Require().Equal([]byte("abcdefghi"), <-combinedCh)
