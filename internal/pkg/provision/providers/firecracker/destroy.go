@@ -25,7 +25,7 @@ func (p *provisioner) Destroy(ctx context.Context, cluster provision.Cluster, op
 
 	fmt.Fprintln(options.LogWriter, "stopping VMs")
 
-	if err := p.destroyNodes(cluster.Info(), &options); err != nil {
+	if err := p.DestroyNodes(cluster.Info(), &options); err != nil {
 		return err
 	}
 

@@ -19,7 +19,7 @@ type provisioner struct {
 	vm.Provisioner
 }
 
-// NewProvisioner initializes docker provisioner.
+// NewProvisioner initializes firecracker provisioner.
 func NewProvisioner(ctx context.Context) (provision.Provisioner, error) {
 	p := &provisioner{
 		vm.Provisioner{
