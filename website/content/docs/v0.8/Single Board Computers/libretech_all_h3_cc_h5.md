@@ -14,6 +14,8 @@ docker run \
   ghcr.io/talos-systems/installer:latest image --platform metal --board libretech_all_h3_cc_h5 --extra-kernel-arg="console=ttyS0,115200" --tar-to-stdout | tar xz
 ```
 
+> Note: This step MUST be executed on an aarch64 machine.
+
 ## Writing the Image
 
 Once the image generation is done, extract the raw disk and `dd` it your SD card (be sure to update `x` in `mmcblkx`):
@@ -22,6 +24,8 @@ Once the image generation is done, extract the raw disk and `dd` it your SD card
 tar -xvf metal-libretech_all_h3_cc_h5-arm64.tar.gz
 sudo dd if=disk.raw of=/dev/mmcblkx
 ```
+
+> Note: This step MUST be executed on an aarch64 machine.
 
 ## Bootstrapping the Node
 

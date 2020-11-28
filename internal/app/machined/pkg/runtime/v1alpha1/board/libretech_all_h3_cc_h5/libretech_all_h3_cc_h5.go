@@ -29,7 +29,7 @@ var (
 // Reference: https://libre.computer/products/boards/all-h3-cc/
 type LibretechAllH3CCH5 struct{}
 
-// Name implenents the runtime.Board.
+// Name implements the runtime.Board.
 func (l *LibretechAllH3CCH5) Name() string {
 	return constants.BoardLibretechAllH3CCH5
 }
@@ -86,7 +86,7 @@ func (l *LibretechAllH3CCH5) Install(disk string) (err error) {
 	return nil
 }
 
-// PartitionOptions implenents the runtime.Board.
+// PartitionOptions implements the runtime.Board.
 func (l *LibretechAllH3CCH5) PartitionOptions() *runtime.PartitionOptions {
 	return &runtime.PartitionOptions{PartitionsOffset: 2048}
 }
