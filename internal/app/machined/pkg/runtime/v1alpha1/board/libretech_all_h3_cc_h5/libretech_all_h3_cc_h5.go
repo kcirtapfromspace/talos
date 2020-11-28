@@ -35,7 +35,7 @@ func (l *LibretechAllH3CCH5) Name() string {
 	return constants.BoardLibretechAllH3CCH5
 }
 
-// Install implenents the runtime.Board.
+// Install implements the runtime.Board.
 func (l *LibretechAllH3CCH5) Install(disk string) (err error) {
 	var f *os.File
 
