@@ -27,7 +27,6 @@ func TestRegisterResource(t *testing.T) {
 	for _, resource := range []resource.Resource{
 		&v1alpha1.BootstrapStatus{},
 		&v1alpha1.Service{},
-		&v1alpha1.TimeStatus{},
 	} {
 		assert.NoError(t, resourceRegistry.Register(ctx, resource))
 	}
