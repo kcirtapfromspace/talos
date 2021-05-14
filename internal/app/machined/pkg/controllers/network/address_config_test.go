@@ -143,7 +143,7 @@ func (suite *AddressConfigSuite) TestCmdlineNoNetmask() {
 
 	suite.startRuntime()
 
-	ifaces, _ := net.Interfaces() //nolint: errcheck // ignoring error here as ifaces will be empty
+	ifaces, _ := net.Interfaces() //nolint:errcheck // ignoring error here as ifaces will be empty
 
 	sort.Slice(ifaces, func(i, j int) bool { return ifaces[i].Name < ifaces[j].Name })
 
