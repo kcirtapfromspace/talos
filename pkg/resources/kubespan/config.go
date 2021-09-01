@@ -19,9 +19,6 @@ const ConfigType = resource.Type("KubeSpanConfigs.kubespan.talos.dev")
 // ConfigID the singleton config resource ID.
 const ConfigID = resource.ID("kubespan")
 
-// LocalConfig is the resource ID for the local node Config.
-const LocalConfig = resource.ID("local")
-
 // Config resource holds KubeSpan configuration.
 type Config struct {
 	md   resource.Metadata
