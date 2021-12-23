@@ -20,7 +20,7 @@ import (
 )
 
 type KernelParamConfigSuite struct {
-	KernelParamSuite
+	RuntimeSuite
 }
 
 func (suite *KernelParamConfigSuite) TestReconcileConfig() {
