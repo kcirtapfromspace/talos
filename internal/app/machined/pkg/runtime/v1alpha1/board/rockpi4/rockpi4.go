@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-package rock64
+package rockpi4
 
 import (
 	"fmt"
@@ -22,7 +22,9 @@ import (
 var (
 	bin       = fmt.Sprintf("/usr/install/arm64/u-boot/%s/u-boot-rockchip.bin", constants.BoardRockpi4)
 	off int64 = 512 * 64
-	dtb       = "/dtb/rockchip/rk3399-rock-pi-4c.dtb"
+	// https://github.com/u-boot/u-boot/blob/4de720e98d552dfda9278516bf788c4a73b3e56f/configs/rock-pi-4-rk3399_defconfig#L7=
+	// 4a and 4b uses the same overlay.
+	dtb = "/dtb/rockchip/rk3399-rock-pi-4b.dtb"
 )
 
 // Rockpi4 represents the Radxa rock pi board.

@@ -1,6 +1,6 @@
 ---
-title: "Radxa ROCK PI 4c"
-description: "Installing Talos on Radxa ROCK PI 4c SBC using raw disk image."
+title: "Radxa ROCK PI 4"
+description: "Installing Talos on Radxa ROCK PI 4a/4b SBC using raw disk image."
 ---
 
 ## Prerequisites
@@ -8,7 +8,7 @@ description: "Installing Talos on Radxa ROCK PI 4c SBC using raw disk image."
 You will need
 
 - `talosctl`
-- an SD card
+- an SD card or an eMMC or USB drive or an nVME drive
 
 Download the latest `talosctl`.
 
@@ -28,7 +28,7 @@ xz -d metal-rockpi_4-arm64.img.xz
 
 ## Writing the Image
 
-The path to your SD card can be found using `fdisk` on Linux or `diskutil` on macOS.
+The path to your SD card/eMMC/USB/nVME can be found using `fdisk` on Linux or `diskutil` on macOS.
 In this example, we will assume `/dev/mmcblk0`.
 
 Now `dd` the image to your SD card:
@@ -37,9 +37,48 @@ Now `dd` the image to your SD card:
 sudo dd if=metal-rockpi_4-arm64.img of=/dev/mmcblk0 conv=fsync bs=4M
 ```
 
+The user has two options to proceed:
+
+- booting from a SD card or eMMC
+- booting from a USB or nVME (requires the RockPi board to have the SPI flash)
+
+### Booting from SD card or eMMC
+
+Insert the SD card into the board, turn it on and proceed to [bootstrapping the node](#bootstrapping-the-node).
+
+### Booting from USB or nVME
+
+This requires the user to flash the RockPi SPI flash with u-boot.
+
+This requires the user has access to [crane CLI](https://github.com/google/go-containerregistry/releases), a spare SD card and optionally access to the [RockPi serial console](https://wiki.radxa.com/Rockpi4/dev/serial-console).
+
+- Flash the Rock PI 4c variant of [Debian](https://wiki.radxa.com/Rockpi4/downloads) to the SD card.
+- Boot into the debian image
+- Check that /dev/mtdblock0 exists otherwise the command will silently fail; e.g. `lsblk`.
+- Download u-boot image from talos u-boot:
+
+```bash
+mkdir _out
+crane --platform=linux/arm64 export ghcr.io/siderolabs/u-boot:v1.1.0-alpha.0-19-g6691342 - | tar xf - --strip-components=1 -C _out rockpi_4/rkspi_loader.img
+sudo dd if=rkspi_loader.img of=/dev/mtdblock0 bs=4K
+```
+
+- Optionally, you can also write Talos image to the SSD drive right from your Rock PI board:
+
+```bash
+curl -LO https://github.com/siderolabs/talos/releases/download/{{< release >}}/metal-rockpi_4-arm64.img.xz
+xz -d metal-rockpi_4-arm64.img.xz
+sudo dd if=metal-rockpi_4-arm64.img.xz of=/dev/nvme0n1
+```
+
+- remove SD card and reboot.
+
+After these steps, Talos will boot from the nVME/USB and enter maintenance mode.
+Proceed to [bootstrapping the node](#bootstrapping-the-node).
+
 ## Bootstrapping the Node
 
-Insert the SD card to your board, turn it on and wait for the console to show you the instructions for bootstrapping the node.
+Wait for the console to show you the instructions for bootstrapping the node.
 Following the instructions in the console output to connect to the interactive installer:
 
 ```bash
@@ -55,38 +94,3 @@ Retrieve the admin `kubeconfig` by running:
 ```bash
 talosctl kubeconfig
 ```
-
-## Boot Talos from an eMMC or SSD Drive
-
-> Note: this is only tested on Rock PI 4c
-
-It is possible to run Talos without any SD cards right from either an eMMC or SSD disk.
-
-The pre-installed SPI loader won't be able to chain Talos u-boot on the device because it's too outdated.
-
-Instead, it is necessary to update u-boot to a more recent version for this process to work.
-The Armbian u-boot build for Rock PI 4c has been proved to work: [https://users.armbian.com/piter75/](https://users.armbian.com/piter75/).
-
-### Steps
-
-- Flash the Rock PI 4c variant of [Debian](https://wiki.radxa.com/Rockpi4/downloads) to the SD card.
-- Check that /dev/mtdblock0 exists otherwise the command will silently fail; e.g. `lsblk`.
-- Download Armbian u-boot and update SPI flash:
-
-```bash
-curl -LO https://users.armbian.com/piter75/rkspi_loader-v20.11.2-trunk-v2.img
-sudo dd if=rkspi_loader-v20.11.2-trunk-v2.img of=/dev/mtdblock0 bs=4K
-```
-
-- Optionally, you can also write Talos image to the SSD drive right from your Rock PI board:
-
-```bash
-curl -LO https://github.com/siderolabs/talos/releases/download/{{< release >}}/metal-rockpi_4-arm64.img.xz
-xz -d metal-rockpi_4-arm64.img.xz
-sudo dd if=metal-rockpi_4-arm64.img.xz of=/dev/nvme0n1
-```
-
-- remove SD card and reboot.
-
-After these steps, Talos will boot from the SSD and enter maintenance mode.
-The rest of the flow is the same as running Talos from the SD card.
