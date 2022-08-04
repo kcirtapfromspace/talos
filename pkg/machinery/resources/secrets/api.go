@@ -15,9 +15,6 @@ import (
 	"github.com/talos-systems/talos/pkg/machinery/proto"
 )
 
-//nolint:lll
-//go:generate deep-copy -type APICertsSpec -type CertSANSpec -type EtcdCertsSpec -type EtcdRootSpec -type KubeletSpec -type KubernetesCertsSpec -type KubernetesRootSpec -type OSRootSpec -header-file ../../../../hack/boilerplate.txt -o deep_copy.generated.go .
-
 // APIType is type of API resource.
 const APIType = resource.Type("ApiCertificates.secrets.talos.dev")
 
@@ -36,7 +33,7 @@ type APICertsSpec struct {
 	Server *x509.PEMEncodedCertificateAndKey `yaml:"server" protobuf:"3"`
 }
 
-// NewAPI initializes a Etc resource.
+// NewAPI initializes an API resource.
 func NewAPI() *API {
 	return typed.NewResource[APICertsSpec, APIRD](
 		resource.NewMetadata(NamespaceName, APIType, APIID, resource.VersionUndefined),
