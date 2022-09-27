@@ -1,9 +1,12 @@
 ---
 title: "Raspberry Pi 4 Model B"
 description: "Installing Talos on Rpi4 SBC using raw disk image."
-aliases: 
+aliases:
   - ../../../single-board-computers/rpi_4
 ---
+
+> The Raspberry Pi specific image is now deprecated and Talos will continue to use a generic image for the various Raspberry Pi models as supported by [u-boot](https://github.com/u-boot/u-boot/blob/master/doc/board/broadcom/raspberrypi.rst#64-bit) `rpi_arm64_defconfig`.
+Refer to the generic docs available [here]({{< relref "rpi_generic" >}})
 
 ## Video Walkthrough
 
