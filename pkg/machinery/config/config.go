@@ -4,3 +4,8 @@
 
 // Package config provides methods to generate and consume Talos configuration.
 package config
+
+import "github.com/siderolabs/talos/pkg/machinery/config/config"
+
+// Config defines the interface to access contents of the machine configuration.
+type Config = config.Config
