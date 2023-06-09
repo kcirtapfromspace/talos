@@ -14,6 +14,7 @@ import (
 	"github.com/siderolabs/go-pointer"
 	"go.uber.org/zap"
 
+	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/config"
 	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 )
@@ -59,15 +60,23 @@ func (ctrl *NodeLabelSpecController) Run(ctx context.Context, r controller.Runti
 		case <-r.EventCh():
 		}
 
-		var nodeLabels map[string]string
-
 		cfg, err := safe.ReaderGetByID[*config.MachineConfig](ctx, r, config.V1Alpha1ID)
 		if err != nil {
-			if !state.IsNotFoundError(err) {
-				return fmt.Errorf("error getting config: %w", err)
+			if state.IsNotFoundError(err) {
+				continue
 			}
-		} else {
-			nodeLabels = cfg.Config().Machine().NodeLabels()
+
+			return fmt.Errorf("error getting config: %w", err)
+		}
+
+		nodeLabels := cfg.Config().Machine().NodeLabels()
+
+		if nodeLabels == nil {
+			nodeLabels = map[string]string{}
+		}
+
+		if cfg.Config().Machine().Type().IsControlPlane() {
+			nodeLabels[constants.LabelNodeRoleControlPlane] = ""
 		}
 
 		for key, value := range nodeLabels {
