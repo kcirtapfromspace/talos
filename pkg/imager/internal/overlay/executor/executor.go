@@ -16,7 +16,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/overlay"
 )
 
-var _ overlay.Installer = (*Options)(nil)
+var _ overlay.Installer[overlay.ExtraOptions] = (*Options)(nil)
 
 // Options executor options.
 type Options struct {
@@ -31,7 +31,7 @@ func New(commandPath string) *Options {
 }
 
 // GetOptions returns the options for the overlay installer.
-func (o *Options) GetOptions(extra overlay.InstallExtraOptions) (overlay.Options, error) {
+func (o *Options) GetOptions(extra overlay.ExtraOptions) (overlay.Options, error) {
 	// parse extra as yaml
 	extraYAML, err := yaml.Marshal(extra)
 	if err != nil {
@@ -53,7 +53,7 @@ func (o *Options) GetOptions(extra overlay.InstallExtraOptions) (overlay.Options
 }
 
 // Install installs the overlay.
-func (o *Options) Install(options overlay.InstallOptions) error {
+func (o *Options) Install(options overlay.InstallOptions[overlay.ExtraOptions]) error {
 	optionsBytes, err := yaml.Marshal(&options)
 	if err != nil {
 		return fmt.Errorf("failed to marshal options: %w", err)
