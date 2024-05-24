@@ -1,6 +1,6 @@
 ---
 title: "talosctl"
-description: "Install talos cli client."
+description: "Install Talos Linux CLI"
 ---
 
 ## Recommended
@@ -32,7 +32,7 @@ It supports amd64 and arm64 architecture.
 
 ## Manual and Windows install
 
-All versions can be manually downloaded from the [talos releases page](https://github.com/siderolabs/talos/releases/) including Linux, macOs, and Windows.
+All versions can be manually downloaded from the [talos releases page](https://github.com/siderolabs/talos/releases/) including Linux, macOS, and Windows.
 
 You will need to add the binary to a folder part of your executable `$PATH` to use it without providing the full path to the executable.
 
