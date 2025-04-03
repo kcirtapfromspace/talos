@@ -1,5 +1,7 @@
 ---
-description: VolumeConfig is a volume configuration document.
+description: |
+    VolumeConfig is a system volume configuration document.
+    Note: at the moment, only `EPHEMERAL` and `IMAGE-CACHE` system volumes are supported.
 title: VolumeConfig
 ---
 
