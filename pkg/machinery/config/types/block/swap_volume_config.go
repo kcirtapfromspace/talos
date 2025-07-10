@@ -119,7 +119,7 @@ func (s *SwapVolumeConfigV1Alpha1) Clone() config.Document {
 
 // Validate implements config.Validator interface.
 //
-//nolint:gocyclo
+//nolint:gocyclo,dupl
 func (s *SwapVolumeConfigV1Alpha1) Validate(validation.RuntimeMode, ...validation.Option) ([]string, error) {
 	var (
 		warnings         []string
