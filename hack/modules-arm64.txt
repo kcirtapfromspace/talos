@@ -120,6 +120,7 @@ kernel/drivers/net/usb/usbnet.ko
 kernel/drivers/net/usb/zaurus.ko
 kernel/drivers/net/vrf.ko
 kernel/drivers/nvme/common/nvme-auth.ko
+kernel/drivers/nvme/host/nvme.ko
 kernel/drivers/nvme/host/nvme-rdma.ko
 kernel/drivers/nvme/target/nvme-loop.ko
 kernel/drivers/nvme/target/nvmet-fc.ko
@@ -173,3 +174,5 @@ kernel/sound/core/snd.ko
 kernel/sound/soc/codecs/snd-soc-hdmi-codec.ko
 kernel/sound/soc/snd-soc-core.ko
 kernel/sound/soundcore.ko
+kernel/sound/usb/snd-usb-audio.ko
+kernel/sound/usb/snd-usbmidi-lib.ko
