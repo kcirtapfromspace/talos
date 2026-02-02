@@ -113,27 +113,25 @@ func (ctrl *Controller) Run(ctx context.Context, drainer *runtime.Drainer) error
 
 	networkBindMountTarget = constants.SystemResolvedPath
 
-	// While running in container, we don't have control over kernel version
-	// shipped with the machine. If the kernel does not support open_tree syscall
-	// on anonymous filesystem file descriptors, we need to fallback to the classic,
-	// less secure mode. This capability was added in kernel 6.15.0.
-	if ctrl.v1alpha1Runtime.State().Platform().Mode().InContainer() {
-		opentreeOnAnonymous, err := runtime.KernelCapabilities().OpentreeOnAnonymousFS()
-		if err != nil {
-			return err
+	// Check if the kernel supports open_tree syscall on anonymous filesystem
+	// file descriptors. This capability was added in kernel 6.15.0.
+	// If not supported, fallback to the classic, less secure mode.
+	// This check applies both to container mode and bare metal (especially ARM64).
+	opentreeOnAnonymous, err := runtime.KernelCapabilities().OpentreeOnAnonymousFS()
+	if err != nil {
+		return err
+	}
+
+	if !opentreeOnAnonymous {
+		etcRoot = &xfs.OSRoot{
+			Shadow: constants.SystemEtcPath,
 		}
 
-		if !opentreeOnAnonymous {
-			etcRoot = &xfs.OSRoot{
-				Shadow: constants.SystemEtcPath,
-			}
-
-			networkEtcRoot = &xfs.OSRoot{
-				Shadow: constants.SystemResolvedPath,
-			}
-
-			networkBindMountTarget = ""
+		networkEtcRoot = &xfs.OSRoot{
+			Shadow: constants.SystemResolvedPath,
 		}
+
+		networkBindMountTarget = ""
 	}
 
 	if err := etcRoot.OpenFS(); err != nil {

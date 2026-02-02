@@ -9,6 +9,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/siderolabs/talos/internal/app/machined/pkg/runtime"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
 	"github.com/siderolabs/talos/pkg/xfs"
 	"github.com/siderolabs/talos/pkg/xfs/opentree"
@@ -34,9 +35,23 @@ func (a volumeMountStatus) WithRoot(logger *zap.Logger, callback func(root xfs.R
 	root, ok := a.VolumeMountStatus.TypedSpec().Root().(xfs.Root)
 
 	if !ok || root == nil || !a.VolumeMountStatus.TypedSpec().Detached {
-		root = &xfs.UnixRoot{
-			FS: opentree.NewFromPath(a.VolumeMountStatus.TypedSpec().Target),
+		// Check if the kernel supports opentree on anonymous filesystems.
+		// If not supported (e.g., on 16K page kernels), fallback to OSRoot.
+		opentreeSupported, err := runtime.KernelCapabilities().OpentreeOnAnonymousFS()
+		if err != nil {
+			return fmt.Errorf("error checking kernel capabilities: %w", err)
 		}
+
+		if opentreeSupported {
+			root = &xfs.UnixRoot{
+				FS: opentree.NewFromPath(a.VolumeMountStatus.TypedSpec().Target),
+			}
+		} else {
+			root = &xfs.OSRoot{
+				Shadow: a.VolumeMountStatus.TypedSpec().Target,
+			}
+		}
+
 		if err := root.OpenFS(); err != nil {
 			return fmt.Errorf("error opening filesystem: %w", err)
 		}

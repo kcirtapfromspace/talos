@@ -28,6 +28,7 @@ ARG PKG_GRUB=scratch
 ARG PKG_IPTABLES=scratch
 ARG PKG_IPXE=scratch
 ARG PKG_KERNEL=scratch
+ARG PKG_KERNEL_ARM64=${PKG_KERNEL}
 ARG PKG_KMOD=scratch
 ARG PKG_LIBAIO=scratch
 ARG PKG_LIBATTR=scratch
@@ -183,7 +184,7 @@ FROM --platform=arm64 ${PKG_FLANNEL_CNI} AS pkg-flannel-cni-arm64
 
 FROM ${PKG_KERNEL} AS pkg-kernel
 FROM --platform=amd64 ${PKG_KERNEL} AS pkg-kernel-amd64
-FROM --platform=arm64 ${PKG_KERNEL} AS pkg-kernel-arm64
+FROM --platform=arm64 ${PKG_KERNEL_ARM64} AS pkg-kernel-arm64
 
 FROM ${PKG_CPIO} AS pkg-cpio
 FROM ${PKG_DOSFSTOOLS} AS pkg-dosfstools

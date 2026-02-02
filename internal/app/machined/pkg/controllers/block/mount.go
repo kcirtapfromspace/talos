@@ -22,6 +22,7 @@ import (
 	"github.com/siderolabs/go-blockdevice/v2/swap"
 	"go.uber.org/zap"
 
+	"github.com/siderolabs/talos/internal/app/machined/pkg/runtime"
 	"github.com/siderolabs/talos/internal/pkg/mount/v3"
 	"github.com/siderolabs/talos/internal/pkg/selinux"
 	"github.com/siderolabs/talos/pkg/filetree"
@@ -378,44 +379,79 @@ func (ctrl *MountController) handleBindMountOperation(
 			}
 		}
 
-		var opts []mount.ManagerOption
+		// Check if the kernel supports opentree on anonymous filesystems.
+		// If not supported (e.g., on 16K page kernels), use legacy bind mount.
+		opentreeSupported, err := runtime.KernelCapabilities().OpentreeOnAnonymousFS()
+		if err != nil {
+			return fmt.Errorf("error checking kernel capabilities: %w", err)
+		}
 
-		opts = append(opts,
-			mount.WithSelinuxLabel(volumeStatus.TypedSpec().MountSpec.SelinuxLabel),
+		var (
+			mountpoint *mount.Point
+			unmounter  func() error
 		)
 
-		manager := mount.NewManager(slices.Concat(
-			[]mount.ManagerOption{
-				mount.WithTarget(mountTarget),
-				mount.WithOpentreeFromPath(mountSource),
-				mount.WithPrinter(logger.Sugar().Infof),
-			},
-			opts,
-		)...)
+		if opentreeSupported {
+			var opts []mount.ManagerOption
 
-		mountpoint, err := manager.Mount()
-		if err != nil {
-			return fmt.Errorf("failed to mount %q: %w", mountRequest.Metadata().ID(), err)
+			opts = append(opts,
+				mount.WithSelinuxLabel(volumeStatus.TypedSpec().MountSpec.SelinuxLabel),
+			)
+
+			manager := mount.NewManager(slices.Concat(
+				[]mount.ManagerOption{
+					mount.WithTarget(mountTarget),
+					mount.WithOpentreeFromPath(mountSource),
+					mount.WithPrinter(logger.Sugar().Infof),
+				},
+				opts,
+			)...)
+
+			mountpoint, err = manager.Mount()
+			if err != nil {
+				return fmt.Errorf("failed to mount %q: %w", mountRequest.Metadata().ID(), err)
+			}
+
+			unmounter = manager.Unmount
+		} else {
+			// Fallback: use legacy bind mount (BindReadonly handles EINVAL internally)
+			if err := mount.BindReadonly(mountSource, mountTarget); err != nil {
+				return fmt.Errorf("failed to bind mount %q: %w", mountRequest.Metadata().ID(), err)
+			}
+
+			// Create a minimal Point for tracking
+			mountpoint = mount.NewPoint(mountSource, 0, mountTarget, 0, "bind")
+			unmounter = func() error {
+				return mount.SafeUnmount(context.Background(), logger.Sugar().Infof, mountTarget)
+			}
+
+			logger.Info("bind mount (legacy mode)",
+				zap.String("volume", volumeStatus.Metadata().ID()),
+				zap.String("source", mountSource),
+				zap.String("target", mountTarget),
+			)
 		}
 
 		if !mountRequest.TypedSpec().ReadOnly && !mountRequest.TypedSpec().Detached {
 			if err = ctrl.updateTargetSettings(mountTarget, volumeStatus.TypedSpec().MountSpec); err != nil {
-				manager.Unmount() //nolint:errcheck
+				unmounter() //nolint:errcheck
 
 				return fmt.Errorf("failed to update target settings %q: %w", mountRequest.Metadata().ID(), err)
 			}
 		}
 
-		logger.Info("bind mount",
-			zap.String("volume", volumeStatus.Metadata().ID()),
-			zap.String("source", mountSource),
-			zap.String("target", mountTarget),
-		)
+		if opentreeSupported {
+			logger.Info("bind mount",
+				zap.String("volume", volumeStatus.Metadata().ID()),
+				zap.String("source", mountSource),
+				zap.String("target", mountTarget),
+			)
+		}
 
 		ctrl.activeMounts[mountRequest.Metadata().ID()] = &mountContext{
 			point:     mountpoint,
 			readOnly:  mountRequest.TypedSpec().ReadOnly,
-			unmounter: manager.Unmount,
+			unmounter: unmounter,
 		}
 	}
 
